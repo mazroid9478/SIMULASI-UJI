@@ -1,0 +1,8 @@
+{
+  "name": "Remix Remix SIMULASI UJIKU",
+  "description": "Aplikasi CBT ujian online berbasis kisi-kisi indikator soal dengan penilaian otomatis, randomisasi soal \u0026 opsi, analisis letak kesalahan, dan pembahasan detail.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

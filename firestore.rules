@@ -1,0 +1,268 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Hardened Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn()
+        && ('email_verified' in request.auth.token)
+        && request.auth.token.email_verified == true;
+    }
+
+    function isEmailAdmin() {
+      return isVerified()
+        && ('email' in request.auth.token)
+        && request.auth.token.email == 'ksnkmkm@gmail.com';
+    }
+
+    // --- Validation Blueprints ---
+    function isValidExam(data) {
+      return data.keys().hasAll([
+        'id', 'title', 'subject', 'description', 'durationMinutes',
+        'passingScore', 'questionCount', 'shuffleQuestions', 'shuffleOptions',
+        'isPublished', 'authorId', 'authorName', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id', 'title', 'subject', 'description', 'durationMinutes',
+        'passingScore', 'questionCount', 'shuffleQuestions', 'shuffleOptions',
+        'isPublished', 'authorId', 'authorName', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.id)
+      && data.title is string && data.title.size() >= 3 && data.title.size() <= 140
+      && data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 80
+      && data.description is string && data.description.size() <= 600
+      && data.durationMinutes is number && data.durationMinutes >= 1 && data.durationMinutes <= 300
+      && data.passingScore is number && data.passingScore >= 0 && data.passingScore <= 100
+      && data.questionCount is number && data.questionCount >= 1 && data.questionCount <= 200
+      && data.shuffleQuestions is bool
+      && data.shuffleOptions is bool
+      && data.isPublished is bool
+      && data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128
+      && (data.authorId == request.auth.uid || isEmailAdmin())
+      && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 100
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidIndicator(data) {
+      return data.keys().hasAll([
+        'id', 'examId', 'code', 'topic', 'description',
+        'cognitiveLevel', 'targetCount', 'isPublished', 'authorId',
+        'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id', 'examId', 'code', 'topic', 'description',
+        'cognitiveLevel', 'targetCount', 'isPublished', 'authorId',
+        'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.id)
+      && isValidId(data.examId)
+      && data.code is string && data.code.size() >= 1 && data.code.size() <= 32
+      && data.topic is string && data.topic.size() >= 2 && data.topic.size() <= 120
+      && data.description is string && data.description.size() >= 5 && data.description.size() <= 500
+      && data.cognitiveLevel in ['L1 (Pemahaman)', 'L2 (Penerapan)', 'L3 (Penalaran)']
+      && data.targetCount is number && data.targetCount >= 1 && data.targetCount <= 100
+      && data.isPublished is bool
+      && data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128
+      && (data.authorId == request.auth.uid || isEmailAdmin())
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidQuestion(data) {
+      return data.keys().hasAll([
+        'id', 'examId', 'indicatorId', 'indicatorCode', 'stem',
+        'options', 'correctIndex', 'explanation', 'errorTips',
+        'difficulty', 'points', 'isPublished', 'authorId',
+        'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id', 'examId', 'indicatorId', 'indicatorCode', 'stem',
+        'options', 'correctIndex', 'explanation', 'errorTips',
+        'difficulty', 'points', 'isPublished', 'authorId',
+        'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.id)
+      && isValidId(data.examId)
+      && isValidId(data.indicatorId)
+      && data.indicatorCode is string && data.indicatorCode.size() >= 1 && data.indicatorCode.size() <= 32
+      && data.stem is string && data.stem.size() >= 5 && data.stem.size() <= 2000
+      && data.options is list
+      && data.options.size() >= 2 && data.options.size() <= 5
+      && data.options[0] is string && data.options[0].size() >= 1 && data.options[0].size() <= 500
+      && data.options[1] is string && data.options[1].size() >= 1 && data.options[1].size() <= 500
+      && data.correctIndex is number && data.correctIndex >= 0 && data.correctIndex < data.options.size()
+      && data.explanation is string && data.explanation.size() >= 5 && data.explanation.size() <= 2500
+      && data.errorTips is string && data.errorTips.size() <= 800
+      && data.difficulty in ['Mudah', 'Sedang', 'Sulit']
+      && data.points is number && data.points >= 1 && data.points <= 100
+      && data.isPublished is bool
+      && data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128
+      && (data.authorId == request.auth.uid || isEmailAdmin())
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidAttemptStudentId(sid) {
+      return sid is string && sid.size() >= 6 && sid.size() <= 128 && (
+        (isSignedIn() && sid == request.auth.uid)
+        || sid.matches('^siswa-[a-zA-Z0-9_\\-]+$')
+      );
+    }
+
+    function isValidAttempt(data) {
+      return data.keys().hasAll([
+        'id', 'examId', 'examTitle', 'subject', 'studentId',
+        'studentName', 'score', 'correctCount', 'totalQuestions',
+        'passingScore', 'passed', 'durationSpentSeconds', 'status',
+        'answers', 'indicatorStats', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'id', 'examId', 'examTitle', 'subject', 'studentId',
+        'studentName', 'score', 'correctCount', 'totalQuestions',
+        'passingScore', 'passed', 'durationSpentSeconds', 'status',
+        'answers', 'indicatorStats', 'createdAt'
+      ])
+      && isValidId(data.id)
+      && isValidId(data.examId)
+      && data.examTitle is string && data.examTitle.size() >= 1 && data.examTitle.size() <= 140
+      && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 80
+      && isValidAttemptStudentId(data.studentId)
+      && data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 100
+      && data.score is number && data.score >= 0 && data.score <= 100
+      && data.correctCount is number && data.correctCount >= 0 && data.correctCount <= 200
+      && data.totalQuestions is number && data.totalQuestions >= 1 && data.totalQuestions <= 200
+      && data.passingScore is number && data.passingScore >= 0 && data.passingScore <= 100
+      && data.passed is bool
+      && data.durationSpentSeconds is number && data.durationSpentSeconds >= 0 && data.durationSpentSeconds <= 86400
+      && data.status == 'completed'
+      && data.answers is list && data.answers.size() >= 1 && data.answers.size() <= 200
+      && data.answers[0] is map
+      && data.indicatorStats is list && data.indicatorStats.size() <= 50
+      && (data.indicatorStats.size() == 0 || data.indicatorStats[0] is map)
+      && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /exams/{examId} {
+      allow get: if isValidId(examId) && (
+        isEmailAdmin()
+        || (resource != null && existing().isPublished == true)
+      );
+      allow list: if resource.data.isPublished == true || isEmailAdmin();
+      allow create: if isEmailAdmin() && isValidId(examId) && isValidExam(incoming())
+        && incoming().id == examId
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isEmailAdmin() && isValidId(examId) && isValidExam(incoming()) && (
+        incoming().id == existing().id
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'subject', 'description', 'durationMinutes', 'passingScore',
+          'questionCount', 'shuffleQuestions', 'shuffleOptions', 'isPublished', 'updatedAt'
+        ])
+      );
+      allow delete: if isEmailAdmin() && isValidId(examId);
+    }
+
+    match /indicators/{indicatorId} {
+      allow get: if isValidId(indicatorId) && (
+        isEmailAdmin()
+        || (resource != null && existing().isPublished == true)
+      );
+      allow list: if resource.data.isPublished == true || isEmailAdmin();
+      allow create: if isEmailAdmin() && isValidId(indicatorId) && isValidIndicator(incoming())
+        && incoming().id == indicatorId
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/exams/$(incoming().examId));
+      allow update: if isEmailAdmin() && isValidId(indicatorId) && isValidIndicator(incoming()) && (
+        incoming().id == existing().id
+        && incoming().examId == existing().examId
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'code', 'topic', 'description', 'cognitiveLevel', 'targetCount', 'isPublished', 'updatedAt'
+        ])
+      );
+      allow delete: if isEmailAdmin() && isValidId(indicatorId);
+    }
+
+    match /questions/{questionId} {
+      allow get: if isValidId(questionId) && (
+        isEmailAdmin()
+        || (resource != null && existing().isPublished == true)
+      );
+      allow list: if resource.data.isPublished == true || isEmailAdmin();
+      allow create: if isEmailAdmin() && isValidId(questionId) && isValidQuestion(incoming())
+        && incoming().id == questionId
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/exams/$(incoming().examId))
+        && exists(/databases/$(database)/documents/indicators/$(incoming().indicatorId));
+      allow update: if isEmailAdmin() && isValidId(questionId) && isValidQuestion(incoming()) && (
+        incoming().id == existing().id
+        && incoming().examId == existing().examId
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'indicatorId', 'indicatorCode', 'stem', 'options', 'correctIndex',
+          'explanation', 'errorTips', 'difficulty', 'points', 'isPublished', 'updatedAt'
+        ])
+      );
+      allow delete: if isEmailAdmin() && isValidId(questionId);
+    }
+
+    match /attempts/{attemptId} {
+      allow get: if isSignedIn() && isValidId(attemptId) && (
+        isEmailAdmin()
+        || (resource != null && existing().studentId == request.auth.uid)
+      );
+      allow list: if isSignedIn() && (
+        isEmailAdmin() || resource.data.studentId == request.auth.uid
+      );
+      allow create: if isValidId(attemptId) && isValidAttempt(incoming())
+        && incoming().id == attemptId
+        && incoming().createdAt == request.time
+        && (
+          incoming().examId in [
+            'exam-asas-informatika-x-sem1',
+            'exam-inf-kd1-generik',
+            'exam-inf-kd2-3-bk-office',
+            'exam-inf-kd4-siskom',
+            'exam-inf-kd5-jaringan'
+          ]
+          || exists(/databases/$(database)/documents/exams/$(incoming().examId))
+        );
+      allow update: if false;
+      allow delete: if isEmailAdmin() && isValidId(attemptId);
+    }
+  }
+}

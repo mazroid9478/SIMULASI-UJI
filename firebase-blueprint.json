@@ -1,0 +1,173 @@
+{
+  "entities": {
+    "ExamPackage": {
+      "title": "ExamPackage",
+      "description": "Paket ujian CBT beserta konfigurasi waktu, KKM, dan randomisasi.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "title": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "subject": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 600 },
+        "durationMinutes": { "type": "number" },
+        "passingScore": { "type": "number" },
+        "questionCount": { "type": "number" },
+        "shuffleQuestions": { "type": "boolean" },
+        "shuffleOptions": { "type": "boolean" },
+        "isPublished": { "type": "boolean" },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "title",
+        "subject",
+        "description",
+        "durationMinutes",
+        "passingScore",
+        "questionCount",
+        "shuffleQuestions",
+        "shuffleOptions",
+        "isPublished",
+        "authorId",
+        "authorName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Indicator": {
+      "title": "Indicator",
+      "description": "Indikator soal / kisi-kisi kompetensi yang dipetakan ke paket ujian.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "examId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "code": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "topic": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "description": { "type": "string", "minLength": 5, "maxLength": 500 },
+        "cognitiveLevel": {
+          "type": "string",
+          "enum": ["L1 (Pemahaman)", "L2 (Penerapan)", "L3 (Penalaran)"]
+        },
+        "targetCount": { "type": "number" },
+        "isPublished": { "type": "boolean" },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "examId",
+        "code",
+        "topic",
+        "description",
+        "cognitiveLevel",
+        "targetCount",
+        "isPublished",
+        "authorId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Question": {
+      "title": "Question",
+      "description": "Butir soal dalam bank soal lengkap dengan kunci jawaban, letak kesalahan umum, dan pembahasan detail.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "examId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "indicatorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "indicatorCode": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "stem": { "type": "string", "minLength": 5, "maxLength": 2000 },
+        "options": { "type": "array" },
+        "correctIndex": { "type": "number" },
+        "explanation": { "type": "string", "minLength": 5, "maxLength": 2500 },
+        "errorTips": { "type": "string", "maxLength": 800 },
+        "difficulty": { "type": "string", "enum": ["Mudah", "Sedang", "Sulit"] },
+        "points": { "type": "number" },
+        "isPublished": { "type": "boolean" },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "examId",
+        "indicatorId",
+        "indicatorCode",
+        "stem",
+        "options",
+        "correctIndex",
+        "explanation",
+        "errorTips",
+        "difficulty",
+        "points",
+        "isPublished",
+        "authorId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ExamAttempt": {
+      "title": "ExamAttempt",
+      "description": "Hasil ujian CBT siswa yang sudah dinilai otomatis beserta rincian jawaban dan penguasaan indikator.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "examId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_-]+$" },
+        "examTitle": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "studentId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "score": { "type": "number" },
+        "correctCount": { "type": "number" },
+        "totalQuestions": { "type": "number" },
+        "passingScore": { "type": "number" },
+        "passed": { "type": "boolean" },
+        "durationSpentSeconds": { "type": "number" },
+        "status": { "type": "string", "enum": ["completed"] },
+        "answers": { "type": "array" },
+        "indicatorStats": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "examId",
+        "examTitle",
+        "subject",
+        "studentId",
+        "studentName",
+        "score",
+        "correctCount",
+        "totalQuestions",
+        "passingScore",
+        "passed",
+        "durationSpentSeconds",
+        "status",
+        "answers",
+        "indicatorStats",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/exams/{examId}": {
+      "schema": { "$ref": "#/entities/ExamPackage" },
+      "description": "Daftar paket ujian CBT."
+    },
+    "/indicators/{indicatorId}": {
+      "schema": { "$ref": "#/entities/Indicator" },
+      "description": "Indikator soal / kisi-kisi kompetensi."
+    },
+    "/questions/{questionId}": {
+      "schema": { "$ref": "#/entities/Question" },
+      "description": "Bank soal dengan kunci jawaban, letak kesalahan umum, dan pembahasan detail."
+    },
+    "/attempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/ExamAttempt" },
+      "description": "Riwayat dan hasil penilaian otomatis ujian siswa."
+    }
+  }
+}
